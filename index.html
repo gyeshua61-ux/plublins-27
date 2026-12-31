@@ -227,3 +227,43 @@ const P=new Map(),el=ren.domElement;
 let mov=0;
 el.onpointerdown=e=>{mov=P.size?99:0;el.setPointerCapture(e.pointerId);P.set(e.pointerId,e)};
 el.onpointermove=e=>{const a=P.get(e.pointerId);if(!a)return;mov+=
+Math.abs(e.clientX-a.clientX)+Math.abs(e.clientY-a.clientY);
+const limitar=(v,min,max)=>Math.max(min,Math.min(max,v));
+if(P.size>1){const b=[...P.values()].find(o=>o.pointerId!==e.pointerId),dist=q=>Math.hypot(q.clientX-b.clientX,q.clientY-b.clientY);
+ zoom=limitar(zoom*dist(a)/(dist(e)||1),.55,1.8)}
+else{th-=(e.clientX-a.clientX)*.006;ph=limitar(ph-(e.clientY-a.clientY)*.005,.3,2.4)}
+P.set(e.pointerId,e)};
+el.onpointerup=e=>{P.delete(e.pointerId);if(fase<2||mov>10)return;
+ const v=new T.Vector3(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2,.5).unproject(cam).sub(cam.position).setLength(60).add(cam.position);
+ extra.push(galaxiaEn(v,6+R()*8));if(extra.length>30){const s=extra.shift();scene.remove(s);s.material.dispose()}};
+el.onpointercancel=e=>P.delete(e.pointerId);
+el.onwheel=e=>{zoom=Math.max(.55,Math.min(1.8,zoom*(1+e.deltaY*.001)))};
+
+function medir(){const w=innerWidth,h=innerHeight;ren.setSize(w,h);comp.setSize(w,h);
+ cam.aspect=w/h;cam.updateProjectionMatrix();uv.res.value.set(w*dpr,h*dpr);U.px.value=h*dpr*.96}
+addEventListener('resize',medir);medir();
+
+// las estrellas pasan de una palabra a la siguiente
+function palabras(t){if(!formas.length)return;
+ const f=formas[(t/4|0)%formas.length],p=grande.geometry.attributes.position,s=Math.min(.034,cam.aspect*.056);
+ for(let i=0;i<p.count;i++){const [x,y]=f[i*f.length/p.count|0];p.setXY(i,p.getX(i)+(x*s-p.getX(i))*.06,p.getY(i)+(y*s-p.getY(i))*.06)}
+ p.needsUpdate=true}
+
+let antes=0;
+function anima(ms){requestAnimationFrame(anima);
+ const t=ms/1000,dt=Math.min(.05,t-antes);antes=t;U.t.value=t;
+ if(fase===1){uv.p.value=Math.max(0,Math.min((ms-t0)/7000,1));
+  if(uv.p.value===1){fase=2;th=0;pase.scene=scene;$('titulo').hidden=$('ayuda').hidden=false;
+   const f=$('flash').style;f.transition='none';f.opacity=1;$('flash').offsetWidth;f.transition='';f.opacity=0}}
+ if(!P.size)th+=dt*.09;
+ const d=26*Math.max(1,.75/cam.aspect)*zoom;
+ cam.position.set(d*Math.sin(ph)*Math.sin(th),d*Math.cos(ph),d*Math.sin(ph)*Math.cos(th));cam.lookAt(0,0,0);anillo.lookAt(cam.position);
+ vecinas.forEach(o=>o.rotation.y+=dt*.05);
+ cam.visible=fase===2;
+ if(fase===2){animarFuegos(t);palabras(t)}
+ comp.render();
+ if(fase===2){ren.autoClear=false;ren.render(letras,cam);ren.autoClear=true}}
+requestAnimationFrame(anima);
+</script>
+</body>
+</html>
